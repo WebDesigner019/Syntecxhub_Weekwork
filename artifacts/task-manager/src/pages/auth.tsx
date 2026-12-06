@@ -53,9 +53,9 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'register' }) {
   return (
     <main className="workbench-wash min-h-[100dvh] px-5 py-7 text-foreground sm:px-10">
       <div className="mx-auto flex max-w-6xl items-center justify-between">
-        <Link href="/" className="focus-ring inline-flex items-center gap-3 rounded-sm" data-testid="link-home">
-          <WeekworkMark />
-          <span className="font-serif text-[21px] font-semibold tracking-tight">Weekwork</span>
+        <Link href="/" className="focus-ring inline-flex items-center gap-2 sm:gap-3 rounded-sm" data-testid="link-home">
+          <WeekworkMark size={30} />
+          <span className="font-serif text-[18px] font-semibold tracking-tight sm:text-[21px]">Weekwork</span>
         </Link>
         <Link href="/" className="focus-ring flex items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground" data-testid="link-back-workspace">
           <ArrowLeft size={15} /> Back to workspace

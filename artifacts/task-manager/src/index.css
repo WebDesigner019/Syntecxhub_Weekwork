@@ -325,12 +325,9 @@ body { background: hsl(var(--background)); }
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 31%;
-  color: white;
-  background: linear-gradient(145deg, #1d4ed8 0%, #0284c7 100%);
-  box-shadow: 0 4px 12px hsl(202 82% 38% / .2), inset 0 1px hsl(0 0% 100% / .3);
+  overflow: visible;
 }
-.weekwork-mark svg { width: 76%; height: 76%; overflow: visible; }
+.weekwork-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .weekwork-global-atmosphere {
   position: fixed;
   z-index: -1;

@@ -38,17 +38,17 @@ const friendlyDate = (value: string) => {
 };
 
 function Brand() {
-  return <Link href="/" className="focus-ring flex w-fit items-center gap-3 rounded-sm" data-testid="link-brand">
-    <WeekworkMark />
-    <span className="font-serif text-[21px] font-semibold tracking-tight">Weekwork</span>
+  return <Link href="/" className="focus-ring flex w-fit items-center gap-2 sm:gap-3 rounded-sm" data-testid="link-brand">
+    <WeekworkMark size={30} />
+    <span className="font-serif text-[18px] font-semibold tracking-tight sm:text-[21px]">Weekwork</span>
   </Link>;
 }
 
 function WelcomeBrand({ testId }: { testId: string }) {
   return (
-    <Link href="/" className="focus-ring inline-flex w-fit items-center gap-2.5 rounded-sm" aria-label="Weekwork home" data-testid={testId}>
-      <WeekworkMark />
-      <span className="welcome-brand-name text-[21px] tracking-tight">Weekwork</span>
+    <Link href="/" className="focus-ring inline-flex w-fit items-center gap-2 sm:gap-2.5 rounded-sm" aria-label="Weekwork home" data-testid={testId}>
+      <WeekworkMark size={28} />
+      <span className="welcome-brand-name text-[18px] tracking-tight sm:text-[21px]">Weekwork</span>
     </Link>
   );
 }
@@ -179,12 +179,12 @@ export function Workspace() {
       <div className="relative mx-auto max-w-[1320px] px-5 sm:px-9 lg:px-14">
         <header className="flex h-[76px] items-center justify-between border-b border-border/60 sm:h-[84px]">
           <WelcomeBrand testId="link-landing-brand" />
-          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-5">
+          <nav aria-label="Account" className="flex items-center gap-1 sm:gap-5">
             <Link href="/sign-in" className="focus-ring shrink-0 whitespace-nowrap rounded-sm px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground" data-testid="link-sign-in-header">
               Sign in
             </Link>
-            <Link href="/register" className="focus-ring inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 text-[11px] font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 sm:px-5 sm:text-[13px]" data-testid="link-register-header">
-              Create an account <ArrowRight size={15} aria-hidden="true" />
+            <Link href="/register" className="focus-ring inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-2 text-[10px] font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 sm:gap-2 sm:px-5 sm:text-[13px]" data-testid="link-register-header">
+              Create an account <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </nav>
         </header>

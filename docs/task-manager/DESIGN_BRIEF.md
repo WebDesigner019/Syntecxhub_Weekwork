@@ -44,7 +44,7 @@ Use Jira for the idea of explicit progress states, Trello for scan-friendly task
 
 The public welcome page may take broad cues from 21st.dev's marketing layout: concise navigation, a confident centered headline, clear account actions, and a prominent product preview. Keep Weekwork's own name, copy, and task scope; do not reproduce 21st.dev branding or text. The preview must remain an honest empty state, never fabricated task data or metrics.
 
-The user prefers the layered blue-cyan atmosphere over a plain white backdrop, refined with more depth and restrained texture. Keep the original weekly-flow illustration and custom Weekwork mark; avoid purple, oval rings, or a pattern strong enough to compete with the content.
+The user prefers the layered blue-cyan atmosphere over a plain white backdrop, refined with more depth and restrained texture. Use the supplied blue check-mark W logo throughout the site and as a cropped favicon; do not use the earlier improvised W badge. Keep the original weekly-flow illustration; avoid purple, oval rings, or a pattern strong enough to compete with the content.
 
 ## Quality bar
 
