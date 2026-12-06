@@ -1,6 +1,6 @@
 # Weekwork
 
-A full-stack task manager for the Week 3 Web Development internship assignment. Weekwork brings assignments and next steps into a personal workspace, with a React frontend, an Express API, MongoDB persistence, and JWT-backed user sessions.
+A full-stack task manager for the Task 3 Web Development internship assignment. Weekwork brings assignments and next steps into a personal workspace, with a React frontend, an Express API, MongoDB persistence, and JWT-backed user sessions.
 
 ## What it demonstrates
 
