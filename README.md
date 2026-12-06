@@ -11,7 +11,7 @@ A full-stack task manager for the Week 3 Web Development internship assignment. 
 - Per-user task ownership, search, status filters, sorting, pagination, and status totals.
 - API specification and Postman examples.
 
-The app calls its own API at `/api/task-manager`. No paid third-party API is needed. It uses the workspace's configured MongoDB URI; it does not use or alter Shelfwise product records.
+The app calls its own API at `/api/task-manager`. No paid third-party API is needed. It uses the workspace's configured MongoDB URI.
 
 ## Replit preview
 
@@ -64,7 +64,3 @@ This is a learning assignment, not a production identity service. It does not in
 - `docs/task-manager/ASSIGNMENT_CHECKLIST.md` is the manual acceptance walkthrough.
 
 Do not run the disposable API checks against a production database or a shared user account.
-
-## Assignment submission
-
-The Week 3 PDF asks for GitHub source in a `Syntecxhub_Project_Name` repository, a LinkedIn post mentioning `@Syntecxhub`, and submission through the official form. This project’s public source repository is [Syntecxhub_Weekwork](https://github.com/WebDesigner019/Syntecxhub_Weekwork). Confirm the official submission form’s cutoff before submitting. The Replit workspace has private historical attachments in its Git history, so this repository was populated from a reviewed source-only snapshot rather than a push of that history.
