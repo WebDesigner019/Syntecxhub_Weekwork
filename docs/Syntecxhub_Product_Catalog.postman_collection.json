@@ -1,0 +1,94 @@
+{
+  "info": {
+    "name": "Shelfwise Catalog API",
+    "description": "Week 2 API acceptance collection. Set baseUrl to the origin plus /api, with no trailing slash. Set apiKey privately to CATALOG_API_KEY. Run in order: creates one test product, exercises it, and deletes only that product. Sample inventory is seeded separately. Do not export populated secrets.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:5000/api"},
+    {"key": "apiKey", "value": ""},
+    {"key": "testProductId", "value": ""},
+    {"key": "testProductName", "value": ""}
+  ],
+  "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{apiKey}}", "type": "string"}]},
+  "item": [
+    {
+      "name": "01 - Database health",
+      "request": {"method": "GET", "url": "{{baseUrl}}/healthz"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('MongoDB connected', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().database).to.eql('connected'); });"]}}]
+    },
+    {
+      "name": "02 - Missing key is rejected",
+      "request": {"method": "POST", "url": "{{baseUrl}}/products", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{}"}},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('401 unauthorized', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'); });"]}}]
+    },
+    {
+      "name": "03 - Invalid fields are rejected",
+      "request": {"method": "POST", "url": "{{baseUrl}}/products", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"name\":\" \",\"description\":\"test\",\"category\":\"Test\",\"price\":-2,\"stock\":1.5,\"unexpected\":\"field\"}"}},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('400 validation error', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"]}}]
+    },
+    {
+      "name": "04 - Create isolated test product",
+      "event": [
+        {"listen": "prerequest", "script": {"exec": ["pm.collectionVariables.set('testProductName', 'Postman Catalog Test ' + pm.variables.replaceIn('{{$guid}}'));", "pm.collectionVariables.unset('testProductId');"]}},
+        {"listen": "test", "script": {"exec": ["pm.test('201 created', () => pm.response.to.have.status(201));", "if (pm.response.code === 201) { const p = pm.response.json(); pm.collectionVariables.set('testProductId', p.id); pm.test('Stored fields and timestamps', () => { pm.expect(p.id).to.match(/^[a-f0-9]{24}$/); pm.expect(p.name).to.eql(pm.collectionVariables.get('testProductName')); pm.expect(p.price).to.eql(29.99); pm.expect(p.createdAt).to.be.a('string'); }); } else { pm.execution.setNextRequest(null); }"]}}
+      ],
+      "request": {"method": "POST", "url": "{{baseUrl}}/products", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"name\":\"{{testProductName}}\",\"description\":\"Temporary product created by the acceptance collection\",\"category\":\"Postman Tests\",\"price\":29.99,\"stock\":7}"}}
+    },
+    {
+      "name": "05 - Retrieve created product",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products/{{testProductId}}"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('200 correct product', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('testProductId')); });"]}}]
+    },
+    {
+      "name": "06 - Search by name with pagination",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products?search={{testProductName}}&page=1&limit=1&sort=price_asc"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('Search and pagination', () => { pm.response.to.have.status(200); const b = pm.response.json(); pm.expect(b.data).to.have.lengthOf(1); pm.expect(b.data[0].id).to.eql(pm.collectionVariables.get('testProductId')); pm.expect(b.pagination.limit).to.eql(1); pm.expect(b.pagination.total).to.eql(1); });"]}}]
+    },
+    {
+      "name": "07 - Category and price filters",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products?category=postman%20tests&minPrice=20&maxPrice=40&limit=100"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('Case-insensitive category and price filter', () => { pm.response.to.have.status(200); const b = pm.response.json(); pm.expect(b.data.some(p => p.id === pm.collectionVariables.get('testProductId'))).to.eql(true); b.data.forEach(p => { pm.expect(p.category.toLowerCase()).to.eql('postman tests'); pm.expect(p.price).to.be.within(20,40); }); });"]}}]
+    },
+    {
+      "name": "08 - Invalid pagination",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products?page=0&limit=101"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('400 invalid pagination', () => pm.response.to.have.status(400));"]}}]
+    },
+    {
+      "name": "09 - Update price and stock",
+      "request": {"method": "PATCH", "url": "{{baseUrl}}/products/{{testProductId}}", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"price\":24.5,\"stock\":9}"}},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('200 updated and preserved other fields', () => { pm.response.to.have.status(200); const p = pm.response.json(); pm.expect(p.price).to.eql(24.5); pm.expect(p.stock).to.eql(9); pm.expect(p.name).to.eql(pm.collectionVariables.get('testProductName')); });"]}}]
+    },
+    {
+      "name": "10 - Verify update persisted",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products/{{testProductId}}"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('Updated values persisted', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().stock).to.eql(9); pm.expect(pm.response.json().price).to.eql(24.5); });"]}}]
+    },
+    {
+      "name": "11 - MongoDB aggregation summary",
+      "request": {"method": "GET", "url": "{{baseUrl}}/catalog/summary"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('Live category and inventory totals', () => { pm.response.to.have.status(200); const s = pm.response.json(); pm.expect(s.totalProducts).to.be.at.least(1); pm.expect(s.categories.reduce((n,c) => n+c.productCount,0)).to.eql(s.totalProducts); pm.expect(s.categories.some(c => c.category === 'Postman Tests')).to.eql(true); pm.expect(s.totalStock).to.be.at.least(9); });"]}}]
+    },
+    {
+      "name": "12 - Empty patch is rejected",
+      "request": {"method": "PATCH", "url": "{{baseUrl}}/products/{{testProductId}}", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{}"}},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('400 empty patch', () => pm.response.to.have.status(400));"]}}]
+    },
+    {
+      "name": "13 - Invalid MongoDB ID",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products/not-an-id"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('400 invalid ID', () => pm.response.to.have.status(400));"]}}]
+    },
+    {
+      "name": "14 - Delete only the test product",
+      "request": {"method": "DELETE", "url": "{{baseUrl}}/products/{{testProductId}}"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('204 deleted', () => { pm.response.to.have.status(204); pm.expect(pm.response.text()).to.eql(''); });"]}}]
+    },
+    {
+      "name": "15 - Verify deletion",
+      "request": {"method": "GET", "url": "{{baseUrl}}/products/{{testProductId}}"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('404 deleted product', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error.code).to.eql('PRODUCT_NOT_FOUND'); });"]}}]
+    }
+  ]
+}

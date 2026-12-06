@@ -1,0 +1,119 @@
+.weekwork-reference {
+  --background: 205 58% 98%;
+  --foreground: 225 30% 13%;
+  --border: 208 27% 86%;
+  --card: 0 0% 100%;
+  --card-foreground: 225 30% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 225 30% 13%;
+  --primary: 217 86% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 204 48% 94%;
+  --secondary-foreground: 211 35% 18%;
+  --muted: 205 34% 95%;
+  --muted-foreground: 212 17% 43%;
+  --accent: 193 72% 92%;
+  --accent-foreground: 205 47% 24%;
+  --input: 208 25% 82%;
+  --ring: 217 86% 50%;
+  --sidebar-primary: 217 86% 50%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --font-sans: 'DM Sans', sans-serif;
+  --font-serif: 'DM Sans', sans-serif;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.weekwork-reference .font-serif,
+.weekwork-reference .welcome-brand-name {
+  font-family: 'DM Sans', sans-serif !important;
+}
+
+.weekwork-reference .welcome-brand-name {
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+
+.weekwork-reference .reference-title {
+  color: hsl(225 30% 13%);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: -.065em;
+  line-height: .91;
+}
+
+.weekwork-reference .reference-title span {
+  color: transparent;
+  background: linear-gradient(105deg, hsl(217 86% 50%), hsl(191 74% 39%));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.weekwork-reference .weekwork-flow-art {
+  position: absolute;
+  z-index: 0;
+  top: -68px;
+  left: 50%;
+  width: min(92%, 900px);
+  height: 112px;
+  pointer-events: none;
+  opacity: .68;
+  transform: translateX(-50%);
+}
+
+.weekwork-reference .weekwork-flow-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.weekwork-reference .preview-frame {
+  position: relative;
+  z-index: 1;
+  border: 1px solid hsl(225 37% 88% / .86);
+  background: hsl(225 52% 99% / .48);
+  box-shadow:
+    0 28px 72px hsl(224 56% 49% / .07),
+    0 4px 14px hsl(225 35% 37% / .045),
+    inset 0 1px hsl(0 0% 100% / .9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.weekwork-reference .preview-window {
+  border-color: hsl(226 27% 86% / .94);
+  box-shadow: 0 1px 2px hsl(225 40% 35% / .025);
+}
+
+.weekwork-reference a[href='/register']:not([aria-label]) {
+  transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.weekwork-reference a[href='/register']:hover {
+  background-color: hsl(217 87% 43%);
+  box-shadow: 0 5px 14px hsl(217 80% 42% / .16);
+}
+
+.weekwork-reference a[href='/sign-in']:hover {
+  border-color: hsl(226 26% 78%);
+}
+
+@media (max-width: 640px) {
+  .weekwork-reference .weekwork-flow-art { display: none; }
+
+  .weekwork-reference .reference-title {
+    letter-spacing: -.06em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekwork-reference *,
+  .weekwork-reference *::before,
+  .weekwork-reference *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

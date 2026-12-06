@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 1.0.0
+  description: |
+    Syntecxhub Product Catalog Management — Week 2.
+    Read endpoints are public. Write endpoints require your CATALOG_API_KEY
+    as a Bearer token. Prices are in USD. MongoDB provides persistent storage.
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: products
+    description: Product catalog CRUD, search, and pagination
+  - name: analytics
+    description: MongoDB aggregation summaries
+  - name: taskManagerAuth
+    description: Task Manager account and session operations
+  - name: taskManagerTasks
+    description: Private, owner-scoped task operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: MongoDB unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: Search and paginate products
+      description: Literal, case-insensitive search matches name or category. Category is an exact case-insensitive filter. Filters are combined with AND. Sorting always includes an ID tie-breaker.
+      parameters:
+        - {name: search, in: query, schema: {type: string, maxLength: 100}}
+        - {name: category, in: query, schema: {type: string, minLength: 1, maxLength: 80}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 10}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest, price_asc, price_desc, name_asc, stock_asc], default: newest}}
+        - {name: minPrice, in: query, schema: {type: number, minimum: 0, maximum: 1000000000}}
+        - {name: maxPrice, in: query, schema: {type: number, minimum: 0, maximum: 1000000000}}
+      responses:
+        "200":
+          description: Paginated matching products
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProductPage"}
+        default: {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a product
+      security: [{catalogKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProductInput"}
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Product"}
+        default: {$ref: "#/components/responses/Error"}
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, pattern: "^[a-fA-F0-9]{24}$"}
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by MongoDB ID
+      responses:
+        "200":
+          description: Product found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Product"}
+        default: {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Partially update a product
+      security: [{catalogKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProductPatch"}
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Product"}
+        default: {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Permanently delete a product
+      security: [{catalogKey: []}]
+      responses:
+        "204": {description: Product deleted}
+        default: {$ref: "#/components/responses/Error"}
+  /catalog/summary:
+    get:
+      operationId: getCatalogSummary
+      tags: [analytics]
+      summary: Catalog totals and category breakdown
+      description: Uses MongoDB aggregation ($facet, $group, $sum, $avg, $multiply, $sort). Summarizes the whole catalog, independently of list filters. Empty catalogs return zeros and an empty categories array.
+      responses:
+        "200":
+          description: Live catalog summary
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CatalogSummary"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/auth/register:
+    post:
+      operationId: registerTaskManagerAccount
+      tags: [taskManagerAuth]
+      summary: Register a Task Manager account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TaskManagerCredentialsInput"}
+      responses:
+        "201":
+          description: Account created and session started
+          headers:
+            Set-Cookie:
+              description: HttpOnly Task Manager session cookie
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerSession"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/auth/login:
+    post:
+      operationId: loginTaskManagerAccount
+      tags: [taskManagerAuth]
+      summary: Sign in to Task Manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TaskManagerCredentialsInput"}
+      responses:
+        "200":
+          description: Session started
+          headers:
+            Set-Cookie:
+              description: HttpOnly Task Manager session cookie
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerSession"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/auth/logout:
+    post:
+      operationId: logoutTaskManagerAccount
+      tags: [taskManagerAuth]
+      summary: Revoke the current session
+      security: [{taskManagerCookie: []}]
+      responses:
+        "204": {description: Session revoked and cookie cleared}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/auth/me:
+    get:
+      operationId: getTaskManagerSession
+      tags: [taskManagerAuth]
+      summary: Get the signed-in user
+      security: [{taskManagerCookie: []}]
+      responses:
+        "200":
+          description: Current session user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerSession"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/tasks/summary:
+    get:
+      operationId: getTaskManagerSummary
+      tags: [taskManagerTasks]
+      summary: Get the signed-in user's task counts
+      security: [{taskManagerCookie: []}]
+      responses:
+        "200":
+          description: Counts scoped to the authenticated user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerSummary"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/tasks:
+    get:
+      operationId: listTaskManagerTasks
+      tags: [taskManagerTasks]
+      summary: Search and list the signed-in user's tasks
+      security: [{taskManagerCookie: []}]
+      parameters:
+        - {name: search, in: query, schema: {type: string, maxLength: 100}}
+        - {name: status, in: query, schema: {type: string, enum: [all, todo, in_progress, completed], default: all}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest, due_asc, title_asc, updated_desc], default: newest}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 10000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        "200":
+          description: Paginated tasks owned by the signed-in user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerTaskPage"}
+        default: {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createTaskManagerTask
+      tags: [taskManagerTasks]
+      summary: Create a task for the signed-in user
+      security: [{taskManagerCookie: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TaskManagerTaskInput"}
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerTask"}
+        default: {$ref: "#/components/responses/Error"}
+  /task-manager/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, pattern: "^[a-fA-F0-9]{24}$"}
+    get:
+      operationId: getTaskManagerTask
+      tags: [taskManagerTasks]
+      summary: Get one task owned by the signed-in user
+      security: [{taskManagerCookie: []}]
+      responses:
+        "200":
+          description: Owned task
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerTask"}
+        default: {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateTaskManagerTask
+      tags: [taskManagerTasks]
+      summary: Update one task owned by the signed-in user
+      security: [{taskManagerCookie: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TaskManagerTaskUpdate"}
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TaskManagerTask"}
+        default: {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteTaskManagerTask
+      tags: [taskManagerTasks]
+      summary: Delete one task owned by the signed-in user
+      security: [{taskManagerCookie: []}]
+      responses:
+        "204": {description: Task deleted}
+        default: {$ref: "#/components/responses/Error"}
+components:
+  securitySchemes:
+    catalogKey:
+      type: http
+      scheme: bearer
+      description: Enter your CATALOG_API_KEY. This is a static API key, not a JWT or a user login.
+    taskManagerCookie:
+      type: apiKey
+      in: cookie
+      name: task_manager_session
+      description: HttpOnly JWT session cookie issued by Task Manager sign-in or registration.
+  responses:
+    Error:
+      description: |
+        400 invalid input or malformed JSON; 401 missing/incorrect key;
+        404 missing resource; 413 body too large; 415 unsupported content type;
+        429 rate limit exceeded; 500 unexpected failure; 503 unavailable dependency.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ApiError"}
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        database:
+          type: string
+          enum: [connected, disconnected]
+      required:
+        - status
+        - database
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: {type: string}
+                  message: {type: string}
+    ProductInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, category, price, stock]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: string, maxLength: 2000}
+        category: {type: string, minLength: 1, maxLength: 80}
+        price: {type: number, minimum: 0, maximum: 1000000000, description: USD amount with at most two decimal places}
+        stock: {type: integer, minimum: 0, maximum: 1000000000}
+    ProductPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        description: {type: string, maxLength: 2000}
+        category: {type: string, minLength: 1, maxLength: 80}
+        price: {type: number, minimum: 0, maximum: 1000000000, description: USD amount with at most two decimal places}
+        stock: {type: integer, minimum: 0, maximum: 1000000000}
+    Product:
+      type: object
+      required: [id, name, description, category, price, stock, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        category: {type: string}
+        price: {type: number}
+        stock: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ProductPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/Product"}
+        pagination:
+          type: object
+          required: [page, limit, total, totalPages, hasNextPage, hasPreviousPage]
+          properties:
+            page: {type: integer}
+            limit: {type: integer}
+            total: {type: integer}
+            totalPages: {type: integer}
+            hasNextPage: {type: boolean}
+            hasPreviousPage: {type: boolean}
+    CatalogSummary:
+      type: object
+      required: [totalProducts, totalStock, inventoryValue, averagePrice, categories]
+      properties:
+        totalProducts: {type: integer}
+        totalStock: {type: integer}
+        inventoryValue: {type: number}
+        averagePrice: {type: number}
+        categories:
+          type: array
+          items:
+            type: object
+            required: [category, productCount, totalStock, inventoryValue, averagePrice]
+            properties:
+              category: {type: string}
+              productCount: {type: integer}
+              totalStock: {type: integer}
+              inventoryValue: {type: number}
+              averagePrice: {type: number}
+    TaskManagerCredentialsInput:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, minLength: 3, maxLength: 254}
+        password: {type: string, minLength: 8, maxLength: 128}
+    TaskManagerUser:
+      type: object
+      additionalProperties: false
+      required: [id, email]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+    TaskManagerSession:
+      type: object
+      additionalProperties: false
+      required: [user]
+      properties:
+        user: {$ref: "#/components/schemas/TaskManagerUser"}
+    TaskManagerTaskInput:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 120}
+        description: {type: ["string", "null"], maxLength: 2000}
+        status: {type: string, enum: [todo, in_progress, completed], default: todo}
+        dueDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+    TaskManagerTaskUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: {type: string, minLength: 1, maxLength: 120}
+        description: {type: ["string", "null"], maxLength: 2000}
+        status: {type: string, enum: [todo, in_progress, completed]}
+        dueDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+    TaskManagerTask:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, status, dueDate, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        description: {type: ["string", "null"]}
+        status: {type: string, enum: [todo, in_progress, completed]}
+        dueDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    TaskManagerTaskPage:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items: {$ref: "#/components/schemas/TaskManagerTask"}
+        pagination:
+          type: object
+          additionalProperties: false
+          required: [page, limit, total, totalPages, hasNextPage, hasPreviousPage]
+          properties:
+            page: {type: integer}
+            limit: {type: integer}
+            total: {type: integer}
+            totalPages: {type: integer}
+            hasNextPage: {type: boolean}
+            hasPreviousPage: {type: boolean}
+    TaskManagerSummary:
+      type: object
+      additionalProperties: false
+      required: [total, todo, inProgress, completed]
+      properties:
+        total: {type: integer}
+        todo: {type: integer}
+        inProgress: {type: integer}
+        completed: {type: integer}
+
